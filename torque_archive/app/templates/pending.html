@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>字节序裁定</title>
+<style>
+  body { font-family: "Noto Sans CJK SC", "PingFang SC", sans-serif; margin: 2rem; }
+  table { border-collapse: collapse; width: 100%; font-size: .92rem; margin: .5rem 0 1rem; }
+  th, td { border: 1px solid #bbb; padding: .4rem .6rem; text-align: left; }
+  .ok { color: #2e7d32; font-weight: bold; }
+  form { display: inline; }
+  button { padding: .6rem 1.4rem; border-radius: 6px; cursor: pointer; }
+  .le { background: #1565c0; color: #fff; border: 1px solid #0d47a1; }
+  .be { background: #6a1b9a; color: #fff; border: 1px solid #4a148c; }
+  .diff { background: #fff4d6; }
+  a { margin-right: 1rem; }
+</style>
+</head>
+<body>
+<h1>字节序裁定 — 两种读法均合格，结果不同</h1>
+<p>原始文件：<code>{{ rec.original_name }}</code> ｜ 批次：<code>{{ rec.upload_id }}</code> ｜ 总采样数：{{ rec.result.total_samples }}</p>
+
+{% set fd = rec.result.first_diff %}
+<h2>首处差异</h2>
+<table class="diff">
+  <tr><th>位置</th><td>全局采样 #{{ fd.global_index }} ｜ 块 {{ fd.block_index }} 内第 {{ fd.in_block }} 个采样</td></tr>
+  <tr><th>小端 (LE) 读法</th><td>时刻 {{ fd.le.timestamp_ns }} ns ｜ 扭矩 {{ fd.le.torque_mnm }} mN·m</td></tr>
+  <tr><th>大端 (BE) 读法</th><td>时刻 {{ fd.be.timestamp_ns }} ns ｜ 扭矩 {{ fd.be.torque_mnm }} mN·m</td></tr>
+</table>
+
+<h2>两种读法概览（均已通过递增与量程检查）</h2>
+<table>
+  <tr><th>读法</th><th>结论</th><th>首个采样 [时刻, 扭矩]</th><th>末个采样 [时刻, 扭矩]</th></tr>
+  {% for key in ['le','be'] %}
+  {% set it = rec.result.interpretations[key] %}
+  <tr>
+    <td>{{ key | upper }}</td>
+    <td class="ok">合格</td>
+    <td>[{{ it.first_sample[0] }}, {{ it.first_sample[1] }}]</td>
+    <td>[{{ it.last_sample[0] }}, {{ it.last_sample[1] }}]</td>
+  </tr>
+  {% endfor %}
+</table>
+
+<p>请技师确认该仪器实际字节序。归档包将统一重写为小端（LE），并按所选读法写入对应的时刻与扭矩：</p>
+<form action="{{ url_for('decide', token=token) }}" method="post">
+  <input type="hidden" name="endian" value="le">
+  <button class="le" type="submit">选择小端 LE 读法</button>
+</form>
+<form action="{{ url_for('decide', token=token) }}" method="post">
+  <input type="hidden" name="endian" value="be">
+  <button class="be" type="submit">选择大端 BE 读法</button>
+</form>
+<p><a href="{{ url_for('index') }}">返回首页（不裁定，保留待处理项）</a></p>
+</body>
+</html>

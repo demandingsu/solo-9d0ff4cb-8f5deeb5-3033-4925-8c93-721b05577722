@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>待裁定列表</title></head>
+<body style="font-family:sans-serif;margin:2rem;">
+<h1>待裁定列表</h1>
+{% if pending %}
+<table border="1" cellpadding="6" cellspacing="0">
+  <tr><th>链接</th><th>文件</th><th>上传时间</th></tr>
+  {% for p in pending %}
+  <tr><td><a href="{{ url_for('pending_detail', token=p.token) }}">{{ p.token }}</a></td>
+      <td>{{ p.original_name }}</td><td>{{ p.received_at }}</td></tr>
+  {% endfor %}
+</table>
+{% else %}<p>无</p>{% endif %}
+<p><a href="{{ url_for('index') }}">返回首页</a></p>
+</body>
+</html>

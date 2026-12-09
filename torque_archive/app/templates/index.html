@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>扭矩录波归档机</title>
+<style>
+  body { font-family: "Noto Sans CJK SC", "PingFang SC", sans-serif; margin: 2rem; color: #222; }
+  h1 { font-size: 1.4rem; }
+  section { border: 1px solid #ccc; border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 1.25rem; }
+  table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+  th, td { border: 1px solid #bbb; padding: .35rem .5rem; text-align: left; }
+  .flash { padding: .6rem .9rem; border-radius: 6px; margin-bottom: .6rem; }
+  .flash.error { background: #fde2e2; border: 1px solid #e57373; }
+  .flash.warn  { background: #fff4d6; border: 1px solid #e0b400; }
+  .flash.ok    { background: #e2f5e2; border: 1px solid #66bb6a; }
+  code { background: #f2f2f2; padding: 0 .25rem; border-radius: 3px; }
+  .muted { color: #666; }
+  button { padding: .5rem 1.1rem; border-radius: 6px; border: 1px solid #555; background: #f7f7f7; cursor: pointer; }
+  button.primary { background: #1565c0; color: #fff; border-color: #0d47a1; }
+</style>
+</head>
+<body>
+<h1>扭矩录波归档机（只读旧包 · 双字节序校验 · 统一小端归档）</h1>
+
+{% with msgs = get_flashed_messages(with_categories=true) %}
+  {% for cat, msg in msgs %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
+{% endwith %}
+
+<section>
+  <h2>上传录波包</h2>
+  <form action="{{ url_for('upload') }}" method="post" enctype="multipart/form-data">
+    <input type="file" name="package" required>
+    <button class="primary" type="submit">上传并校验</button>
+  </form>
+  <p class="muted">校验项：魔数、块长度、截断、头部/各块 CRC32；大小端双解，时刻严格递增、扭矩在量程内。</p>
+</section>
+
+<section>
+  <h2>待技师裁定（两种读法均合格且结果不同）</h2>
+  {% if pending %}
+  <table>
+    <tr><th>裁定链接</th><th>原始文件</th><th>上传时间</th><th>采样数</th><th>首处差异</th></tr>
+    {% for p in pending %}
+    <tr>
+      <td><a href="{{ url_for('pending_detail', token=p.token) }}">{{ p.token[:12] }}…</a></td>
+      <td>{{ p.original_name }}</td>
+      <td>{{ p.received_at | round(1) }}</td>
+      <td>{{ p.result.total_samples }}</td>
+      <td>
+        采样#{{ p.result.first_diff.global_index }}
+        （块 {{ p.result.first_diff.block_index }} 内 #{{ p.result.first_diff.in_block }}）
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted">无待裁定项。</p>{% endif %}
+</section>
+
+<section>
+  <h2>当前可下载的好包（统一小端 LE）</h2>
+  {% if current %}
+  <table>
+    <tr><th>上传批次</th><th>来源读法</th><th>采样数</th><th>包大小 (字节)</th><th>量程 (mN·m)</th></tr>
+    <tr>
+      <td>{{ current.upload_id }}</td>
+      <td>{{ current.source_endian | upper }} → LE</td>
+      <td>{{ current.total_samples }}</td>
+      <td>{{ current.file_size }}</td>
+      <td>[{{ current.header.torque_min }}, {{ current.header.torque_max }}]</td>
+    </tr>
+  </table>
+  <p><b>回读采样（小端读出的时刻 ns / 扭矩 mN·m）：</b></p>
+  <p>首部：{% for s in current.head_samples %}<code>[{{ s[0] }}, {{ s[1] }}]</code> {% endfor %}</p>
+  <p>尾部：{% for s in current.tail_samples %}<code>[{{ s[0] }}, {{ s[1] }}]</code> {% endfor %}</p>
+  <p><a href="{{ url_for('download_current') }}"><button class="primary" type="button">下载当前好包</button></a></p>
+  {% else %}<p class="muted">尚无归档好包。拒收坏包不会影响本区域。</p>{% endif %}
+</section>
+
+<section>
+  <h2>运行指标</h2>
+  <table>
+    <tr><th>指标</th><th>值</th></tr>
+    {% for k, v in metrics.items() if k != 'history' %}
+    <tr><td>{{ k }}</td><td>{{ v }}</td></tr>
+    {% endfor %}
+  </table>
+  <p class="muted"><a href="{{ url_for('api_metrics') }}">/api/metrics (JSON)</a></p>
+</section>
+</body>
+</html>

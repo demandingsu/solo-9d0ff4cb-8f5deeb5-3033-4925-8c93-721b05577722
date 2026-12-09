@@ -1,0 +1,22 @@
+services:
+  torque-archive:
+    build: .
+    image: torque-archive:local
+    container_name: torque-archive
+    ports:
+      - "8080:8080"
+    environment:
+      ARCHIVE_DATA: /data
+      MAX_UPLOAD_MB: "512"
+      ARCHIVE_SECRET: "change-me-in-production"
+    volumes:
+      - archive-data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  archive-data:

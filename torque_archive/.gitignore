@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Runtime data (uploads, tmp, current package, metrics)
+data/
+
+# Large generated benchmark artifact (regenerate via scripts/make_samples.py)
+tests/samples/*.trq
+
+# Local logs / temp
+*.log
+*.part
